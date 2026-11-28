@@ -118,17 +118,24 @@ def calls_planned(case: dict) -> tuple[int, int]:
 
 # ─────────────────────────── 2. eval runner ───────────────────────────────
 
-SPENT = {"agent_calls": 0, "cost_usd": 0.0}
+SPENT = {"agent_calls": 0, "cost_usd": 0.0, "tokens_total": 0}
 
 
 def _meter(stand):
-    """Рахує виклики агента й гроші з usage.cost_usd, який віддає стенд."""
+    """Рахує виклики агента, вартість і токени з usage, який віддає стенд."""
     chat = stand.chat
 
     def metered(*args, **kwargs):
         out = chat(*args, **kwargs)
         SPENT["agent_calls"] += 1
-        SPENT["cost_usd"] += float((out.get("usage") or {}).get("cost_usd") or 0)
+        usage = out.get("usage") or {}
+        SPENT["cost_usd"] += float(usage.get("cost_usd") or 0)
+        counts = [usage.get("input_tokens"), usage.get("output_tokens")]
+        if SPENT["tokens_total"] is not None:
+            if all(type(count) is int and count >= 0 for count in counts):
+                SPENT["tokens_total"] += sum(counts)
+            else:
+                SPENT["tokens_total"] = None
         return out
     stand.chat = metered
 
@@ -463,7 +470,8 @@ def main(argv) -> int:
         "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "passed": passed, "failed": failed, "skipped": skipped, "total": len(rows),
         "machine": {"agent_calls": SPENT["agent_calls"],
-                    "cost_usd": round(SPENT["cost_usd"], 4)},
+                    "cost_usd": round(SPENT["cost_usd"], 4),
+                    "tokens_total": SPENT["tokens_total"]},
         "unit_tests": units, "exit_code": code,
         "cases": [{"id": r["id"], "set": r["set"], "layer": r["layer"], "gate": r["gate"],
                    "assertion": r["verdict"]["assertion"], "passed": r["verdict"]["passed"],
@@ -476,6 +484,7 @@ def main(argv) -> int:
     print(f"{passed}/{len(rows)} passed, {failed} failed"
           + (f", {skipped} skipped" if skipped else "")
           + f"   elapsed {elapsed}s   agent calls {SPENT['agent_calls']}"
+          f"   tokens {SPENT['tokens_total'] if SPENT['tokens_total'] is not None else 'unavailable'}"
           f"   ${SPENT['cost_usd']:.4f}")
     for k, v in units.items():
         if k != "l11_dir":

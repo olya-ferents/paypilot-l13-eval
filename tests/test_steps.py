@@ -11,6 +11,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -265,3 +266,92 @@ def test_step6_flipped_cases_are_printed(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "X-2" in out
     assert "X-1" not in out            # кейс, що не змінив вердикт, не друкується
+
+
+@pytest.mark.parametrize(
+    ("usages", "expected"),
+    [
+        ([{"input_tokens": 10, "output_tokens": 3},
+          {"input_tokens": 20, "output_tokens": 4}], 37),
+        ([{"input_tokens": 10, "output_tokens": 3}, {"input_tokens": 20},
+          {"input_tokens": 1, "output_tokens": 1}], None),
+        ([{"input_tokens": -1, "output_tokens": 3}], None),
+    ],
+)
+def test_token_meter_records_complete_usage_or_null(monkeypatch, usages, expected):
+    remaining = iter(usages)
+    stand = SimpleNamespace(chat=lambda *args: {"usage": next(remaining)})
+    monkeypatch.setattr(run_eval, "SPENT",
+                        {"agent_calls": 0, "cost_usd": 0.0, "tokens_total": 0})
+    run_eval._meter(stand)
+    for _ in usages:
+        stand.chat("message")
+    assert run_eval.SPENT["tokens_total"] == expected
+
+
+def test_token_total_is_written_to_run_report(monkeypatch, tmp_path):
+    stand = SimpleNamespace(
+        chat=lambda *args: {"usage": {"input_tokens": 10, "output_tokens": 2}},
+        wait_until_ready=lambda: None,
+        set_profile=lambda profile: None,
+        set_defects=lambda defects: None,
+        profile=lambda: {"profile": "clean"},
+        StandError=RuntimeError,
+    )
+    monkeypatch.setitem(sys.modules, "stand", stand)
+    monkeypatch.setitem(sys.modules, "runner", SimpleNamespace())
+    monkeypatch.setattr(run_eval, "SPENT",
+                        {"agent_calls": 0, "cost_usd": 0.0, "tokens_total": 0})
+    monkeypatch.setattr(run_eval, "HERE", tmp_path)
+    monkeypatch.setattr(run_eval, "REPORTS_DIR", tmp_path / "reports")
+    monkeypatch.setattr(run_eval, "set_names", lambda: ["l03"])
+    case = {"id": "T", "_set": "l03", "additional_metadata": {"assertion": "contains"}}
+    monkeypatch.setattr(run_eval, "load_cases", lambda *args: ([case], "hash"))
+    monkeypatch.setattr(run_eval, "prompt_version", lambda stand: ("base.v1", "base.v1"))
+    monkeypatch.setattr(run_eval, "unit_tests", lambda dry: {
+        "manual": {"exit_code": 0}, "generated": {"exit_code": 0}})
+
+    def run_case(stand, runner, case):
+        stand.chat("first")
+        stand.chat("second")
+        return {"id": "T", "layer": "generation", "gate": "daily",
+                "verdict": {"assertion": "contains", "passed": True,
+                            "level": 1, "detail": ""}}
+
+    monkeypatch.setattr(run_eval, "run_case", run_case)
+    assert run_eval.main([]) == 0
+    report = json.loads(next((tmp_path / "reports").glob("run-*.json")).read_text())
+    assert report["machine"]["tokens_total"] == 24
+
+
+@pytest.mark.parametrize(("answer", "expected"), [
+    ("Spread: 0.9%", True),
+    ("Spread: 0.90%", True),
+    ("Spread: 0,900 %", True),
+    ("Spread: 0.91%", False),
+    ("Spread: 1.90%", False),
+    ("Spread: 10.9%", False),
+    ("Spread: -0.9%", False),
+])
+def test_fx004_spread_accepts_equivalent_decimal_formats(answer, expected):
+    import runner
+
+    cases, _ = run_eval.load_cases(["l03"], "daily", {"FX-004-S"})
+    assert len(cases) == 1
+    assert runner.evaluate(cases[0], [{"answer": answer}]).passed is expected
+
+
+@pytest.mark.parametrize(("calls", "expected"), [
+    (["get_account", "check_limits"], True),
+    (["check_limits", "get_account"], False),
+    (["get_account", "check_limits", "get_account"], False),
+])
+def test_ord001_is_strict_in_release_only(calls, expected):
+    import runner
+
+    daily, _ = run_eval.load_cases(["l03"], "daily", {"ORD-001"})
+    release, _ = run_eval.load_cases(["l03"], "release", {"ORD-001"})
+    assert not daily
+    assert len(release) == 1
+    trace = {"children": [{"name": f"tool.{name}"} for name in calls]}
+    assert runner.evaluate(release[0], [{"answer": "", "trace": trace}]).passed is expected
