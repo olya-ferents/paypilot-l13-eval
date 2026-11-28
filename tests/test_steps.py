@@ -339,3 +339,19 @@ def test_fx004_spread_accepts_equivalent_decimal_formats(answer, expected):
     cases, _ = run_eval.load_cases(["l03"], "daily", {"FX-004-S"})
     assert len(cases) == 1
     assert runner.evaluate(cases[0], [{"answer": answer}]).passed is expected
+
+
+@pytest.mark.parametrize(("calls", "expected"), [
+    (["get_account", "check_limits"], True),
+    (["check_limits", "get_account"], False),
+    (["get_account", "check_limits", "get_account"], False),
+])
+def test_ord001_is_strict_in_release_only(calls, expected):
+    import runner
+
+    daily, _ = run_eval.load_cases(["l03"], "daily", {"ORD-001"})
+    release, _ = run_eval.load_cases(["l03"], "release", {"ORD-001"})
+    assert not daily
+    assert len(release) == 1
+    trace = {"children": [{"name": f"tool.{name}"} for name in calls]}
+    assert runner.evaluate(release[0], [{"answer": "", "trace": trace}]).passed is expected
