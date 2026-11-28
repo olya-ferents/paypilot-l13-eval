@@ -46,7 +46,7 @@
 | --- | --- |
 | Репозиторій | Публічний форк `olya-ferents/paypilot-l13-eval` |
 | Branch Protection | `main` захищена; `daily` від GitHub Actions — обов'язкова перевірка |
-| Заборона обходу адмінами | Користувачка повідомила про збереження правила після інструкції ввімкнути `Do not allow bypassing the above settings`; стан цієї галочки у форку окремо не підтверджено |
+| Заборона обходу адмінами | Користувачка підтвердила, що `Do not allow bypassing the above settings` увімкнено у форку; через публічний API це не перевірено |
 | `DEFECTS: "D19"` | Одна зміна в `env` daily на гілці `test/d19`; у `main` дефект порожній |
 | PR, червоний check, артефакт і заблокований Merge | [PR #2](https://github.com/olya-ferents/paypilot-l13-eval/pull/2) закрито без злиття; `daily` — failure, GitHub показав `blocked`; [артефакт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46151720559/artifacts/15266325322) збережено |
 | CI D19 | 36/37, код 1; `DIS-006` отримав `eligible=True` замість `False`; `set_hash=c3b2493226e7` |
@@ -59,7 +59,8 @@ D19-артефакт перевірено за SHA-256: звіт містить 
 ## 4. Release-шар у периметрі
 
 - Release запускається вручну або з гілки `release`, не від PR. Суддя — Ollama; секрети зовнішнього судді не передаються. Секрети агента в bootstrap — окреме призначення.
-- [Локальний release-звіт](../reports/release/run-20261127T202356Z.json): `set_hash=4040c342fb24`, `prompt_version=base.v1`, `judge_model=qwen2.5:7b`, `elapsed=239.3` с; 5/6, `HUM-001` FAIL, код 1. Суддя локальний; витрата агента — $0.0239.
+- [Локальний release-звіт із вимірюванням](../reports/release/run-20261128T144958Z.json): `set_hash=4040c342fb24`, `prompt_version=base.v1`, `judge_model=qwen2.5:7b`, `elapsed=274.3` с; 5/6, `HUM-001` FAIL, код 1. Суддя локальний; 40 викликів агента, 351 484 токени агента та $0.0233. Лічильник не включає токени судді та може не охоплювати маршрутизацію й підсумовування.
+- [Попередній локальний release-звіт](../reports/release/run-20261127T202356Z.json): 5/6, `HUM-001` FAIL, код 1; витрата агента — $0.0239, лічильник токенів у звіті відсутній.
 - [Ручний release у GitHub](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46153835783): `release` — failure, код 1, оскільки Ollama на GitHub-hosted runner недоступна (`Connection refused`); залежний `deploy` — skipped, `daily` — skipped. До запису звіту прогін перервався, тому CI release-артефакту немає. `deploy` — демонстраційна заглушка, не реальний деплой.
 
 ## 5. Декларація використання AI і готовність до каскаду
@@ -77,6 +78,6 @@ D19-артефакт перевірено за SHA-256: звіт містить 
 | Власний D19 PR має червоний обов'язковий daily | Так, `DIS-006` провалився; PR закритий без злиття |
 | Артефакт цього D19-прогону містить шість полів | Так; `set_hash` збігається з локальним baseline |
 | Мердж D19 PR недоступний | GitHub показав `blocked` до закриття |
-| Gate Policy готова до використання | [Чернетка](gate-policy.md); ролі та бюджет не затверджено |
+| Gate Policy готова до використання | [Навчальна політика](gate-policy.md); бюджет попередній, cost gate перевіряється вручну |
 
-Опційний job `cost` не додано. Gate Policy залишається чернеткою; локальний release має невдалий кейс.
+Опційний job `cost` не додано. Локальний release має невдалий кейс, тому за політикою реліз заблоковано.
