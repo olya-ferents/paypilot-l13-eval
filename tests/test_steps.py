@@ -273,8 +273,8 @@ def test_step6_flipped_cases_are_printed(tmp_path, capsys):
     [
         ([{"input_tokens": 10, "output_tokens": 3},
           {"input_tokens": 20, "output_tokens": 4}], 37),
-        ([{"input_tokens": 10, "output_tokens": 3},
-          {"input_tokens": 20}], None),
+        ([{"input_tokens": 10, "output_tokens": 3}, {"input_tokens": 20},
+          {"input_tokens": 1, "output_tokens": 1}], None),
         ([{"input_tokens": -1, "output_tokens": 3}], None),
     ],
 )
