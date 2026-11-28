@@ -6,7 +6,7 @@
 
 > Незавершені перевірки позначено явно. Результати лабораторного кіта L13 не підміняють власні докази цього репозиторію.
 
-> Звіти daily та D19 нижче отримано до уточнення `FX-004-S` і перенесення `ORD-001` до release. Новий хеш daily-набору — `432b6606f8f9` (dry-run); локальний baseline і D19 на оновленому наборі ще потрібно перевірити. Попередні результати залишаються історичними доказами.
+> Після уточнення `FX-004-S` і перенесення `ORD-001` до release локальний baseline, CI daily та D19 перевірено на наборі з хешем `432b6606f8f9`. Попередні прогони з іншими хешами залишаються історичними доказами.
 
 ## Прогноз лабораторної
 
@@ -16,11 +16,11 @@
 
 | Перевірка | Результат |
 | --- | --- |
-| Smoke в [CI-запуску PR](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46145441604) | Пройшов |
+| Smoke в [CI-запуску PR](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46168535572) | Пройшов |
 | Daily dry-run | 36 кейсів, 36 запланованих викликів агента, 0 судді; L11: 7 manual, 23 generated |
 | Секрет агента | Секрет OpenRouter передано; перевірка провайдера пройшла, значення не розкривалося |
-| Повний daily локально | Історичний набір: 37/37, код 0; [звіт](../reports/baseline/run-20261128T093259Z.json). Оновлений набір ще не перевірено |
-| Повний daily у CI | Історичний набір: 37/37, код 0. Оновлений набір ще не перевірено |
+| Повний daily локально | 36/36, код 0; [звіт](../reports/baseline/run-20261128T172546Z.json) |
+| Повний daily у CI | 36/36, код 0; [артефакт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46168535572/artifacts/15272940793) |
 | Код повернення | Команда запускається напряму, без `continue-on-error` і `|| true` |
 | Власний PR із workflow | [PR #1](https://github.com/olya-ferents/paypilot-l13-eval/pull/1) змерджено в `main` |
 
@@ -28,19 +28,21 @@
 
 ## 2. Звірка локального і CI-прогону
 
-Локальний [звіт](../reports/baseline/run-20261128T093259Z.json) і [CI-артефакт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46145441604/artifacts/15263791289) — з однаковим набором.
+Локальний [звіт](../reports/baseline/run-20261128T172546Z.json) і [CI-артефакт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46168535572/artifacts/15272940793) — з однаковим набором.
 
 | Поле | Локально | CI | Збіг |
 | --- | --- | --- | --- |
 | `prompt_version` | `base.v1` | `base.v1` | так |
-| `set_hash` | `c3b2493226e7` | `c3b2493226e7` | так |
+| `set_hash` | `432b6606f8f9` | `432b6606f8f9` | так |
 | `profile` | `clean` | `clean` | так |
 | `judge_model` | `not-used` | `not-used` | так |
 | `rubric_version` | `rubric.v1` | `rubric.v1` | так |
-| `elapsed` | 149.5 с | 172.7 с | різниця допустима |
-| passed / failed | 37 / 0 | 37 / 0 | так |
+| `elapsed` | 149.0 с | 141.2 с | різниця допустима |
+| passed / failed | 36 / 0 | 36 / 0 | так |
 
 Шість полів і підсумки звірено зі звітом CI; архів перевірено за SHA-256, вказаним в Actions. `--compare` повернув код 0: звіти порівнювані, кейсів зі зміненим вердиктом немає. Обидва прогони мали 7 manual і 23 generated тестів L11.
+
+Історичний [локальний baseline](../reports/baseline/run-20261128T093259Z.json) і [CI-звіт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46145441604/artifacts/15263791289) мають попередній хеш `c3b2493226e7`.
 
 ## 3. Червоний PR
 
@@ -49,14 +51,13 @@
 | Репозиторій | Публічний форк `olya-ferents/paypilot-l13-eval` |
 | Branch Protection | `main` захищена; `daily` від GitHub Actions — обов'язкова перевірка |
 | Заборона обходу адмінами | Користувачка підтвердила, що `Do not allow bypassing the above settings` увімкнено у форку; через публічний API це не перевірено |
-| `DEFECTS: "D19"` | Одна зміна в `env` daily на гілці `test/d19`; у `main` дефект порожній |
-| PR, червоний check, артефакт і заблокований Merge | [PR #2](https://github.com/olya-ferents/paypilot-l13-eval/pull/2) закрито без злиття; `daily` — failure, GitHub показав `blocked`; [артефакт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46151720559/artifacts/15266325322) збережено |
-| CI D19 | 36/37, код 1; `DIS-006` отримав `eligible=True` замість `False`; `set_hash=c3b2493226e7` |
-| Локальний D19 | 36/37, код 1; `DIS-006` отримав `eligible=True` замість `False`; L11 7/7 + 23/23 |
+| `DEFECTS: "D19"` | Одна зміна в `env` daily на гілці `test/d19-current`; у `main` дефект порожній |
+| PR, червоний check, артефакт і заблокований Merge | [PR #6](https://github.com/olya-ferents/paypilot-l13-eval/pull/6) закрито без злиття; `daily` — failure, GitHub показав `blocked`; [артефакт](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46170717441/artifacts/15273772017) збережено |
+| CI D19 | 35/36, код 1; `DIS-006` отримав `eligible=True` замість `False`; `set_hash=432b6606f8f9`; L11 7/7 + 23/23 |
 
-Локальний D19 перевіряв попередню версію набору (`set_hash=df87cd3f0d2a`); CI-прогін PR перевірив тодішню версію (`c3b2493226e7`), до уточнення `FX-004-S` і перенесення `ORD-001`. Зелені unit-тести перевіряють FX-рушій, а `DIS-006` перевіряє результат інструмента спору.
+D19-артефакт перевірено за SHA-256: звіт містить `prompt_version=base.v1`, `set_hash=432b6606f8f9`, `profile=clean+D19`, `judge_model=not-used`, `rubric_version=rubric.v1` і `elapsed=135.0`. `set_hash` збігається з поточним локальним baseline; профіль відрізняється через навмисне ввімкнений D19. Зелені unit-тести перевіряють FX-рушій, а `DIS-006` перевіряє результат інструмента спору.
 
-D19-артефакт перевірено за SHA-256: звіт містить `prompt_version=base.v1`, `set_hash=c3b2493226e7`, `profile=clean+D19`, `judge_model=not-used`, `rubric_version=rubric.v1` і `elapsed=144.6`. `set_hash` збігається з локальним baseline; профіль відрізняється через навмисне ввімкнений D19.
+Історичний [PR #2](https://github.com/olya-ferents/paypilot-l13-eval/pull/2) також закрито без злиття: CI D19 перевіряв попередній набір (`set_hash=c3b2493226e7`); локальний D19 — ще раніший (`df87cd3f0d2a`).
 
 ## 4. Release-шар у периметрі
 
@@ -78,8 +79,8 @@ D19-артефакт перевірено за SHA-256: звіт містить 
 | Перевірка | Стан |
 | --- | --- |
 | Репозиторій публічний; ментор може переглянути опубліковані файли | Так; доступ ментора до артефакту потрібно перевірити |
-| Власний D19 PR має червоний обов'язковий daily | Так для попередньої версії набору: `DIS-006` провалився; PR закритий без злиття. Для оновленого набору ще не перевірено |
-| Артефакт цього D19-прогону містить шість полів | Так; `set_hash` збігається з історичним локальним baseline, але не з оновленим набором |
+| Власний D19 PR має червоний обов'язковий daily | Так: `DIS-006` провалився на поточному наборі; PR закритий без злиття |
+| Артефакт цього D19-прогону містить шість полів | Так; `set_hash` збігається з поточним локальним baseline |
 | Мердж D19 PR недоступний | GitHub показав `blocked` до закриття |
 | Gate Policy готова до використання | [Навчальна політика](gate-policy.md); бюджет попередній, cost gate перевіряється вручну |
 
