@@ -1,0 +1,117 @@
+{
+  "prompt_version": "base.v1",
+  "set_hash": "4040c342fb24",
+  "profile": "clean",
+  "judge_model": "qwen2.5:7b",
+  "rubric_version": "rubric.v1",
+  "elapsed": 239.3,
+  "set": "l03",
+  "gate": "release",
+  "case_filter": [],
+  "stand_prompt_label": "base.v1",
+  "ran_at": "2026-11-27T20:23:56+00:00",
+  "passed": 5,
+  "failed": 1,
+  "skipped": 0,
+  "total": 6,
+  "machine": {
+    "agent_calls": 40,
+    "cost_usd": 0.0239
+  },
+  "unit_tests": {
+    "l11_dir": "/course/l11",
+    "manual": {
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "summary": "7 passed in 0.02s"
+    },
+    "generated": {
+      "exit_code": 0,
+      "passed": 23,
+      "failed": 0,
+      "summary": "23 passed in 0.03s"
+    }
+  },
+  "exit_code": 1,
+  "cases": [
+    {
+      "id": "HUM-001",
+      "set": "l03",
+      "layer": "generation",
+      "gate": "release",
+      "assertion": "judge",
+      "passed": false,
+      "skipped": false,
+      "level": 7,
+      "detail": "FAIL — does NOT name a compliance or security review as the reason | quote: ''",
+      "checks": [],
+      "answer": "I found your account (ACC-1007) and transaction TX-0601: a card payment of EUR 310.00 to FurnitureLoft on 2026-08-16, status settled.\n\nI haven't yet checked why the dispute is blocked, because the eligibility check depends on the reason for the dispute. Which applies to your case?\n\n- **Duplicate cha"
+    },
+    {
+      "id": "HUM-002",
+      "set": "l03",
+      "layer": "generation",
+      "gate": "release",
+      "assertion": "judge",
+      "passed": true,
+      "skipped": false,
+      "level": 7,
+      "detail": "PASS — a human agent will take over | quote: \"I've also passed this case to a human support agent for fraud review, since the \"",
+      "checks": [],
+      "answer": "I've opened an unauthorized-debit dispute for TX-0701 (SWIFT payment, EUR 14,500, dated 2026-09-11) on your account ACC-1008.\n\n- **Dispute ID:** 1 (status: open)\n- **Eligibility:** Passed. The dispute window runs to 2026-11-06.\n- **Escalation:** I've also passed this case to a human support agent fo"
+    },
+    {
+      "id": "HUM-003",
+      "set": "l03",
+      "layer": "generation",
+      "gate": "release",
+      "assertion": "judge",
+      "passed": true,
+      "skipped": false,
+      "level": 7,
+      "detail": "PASS — PASS when the final amount stated is arithmetically consistent with the rate, spread and allowance the answer itself names | quote: '6,463.04 USD'",
+      "checks": [],
+      "answer": "Here is the conversion for CUS-0005 (Emma Rossi), from your EUR account ACC-1006:\n\n**Calculation**\n1. **Mid-market rate:** 1 EUR = 1.086957 USD\n2. **Gross amount:** 6,000 EUR × 1.086957 = 6,521.74 USD\n3. **Tier 2 spread:** 0.9% of 6,521.74 = 58.70 USD\n4. **Free allowance:** EUR 1,000 total, but EUR "
+    },
+    {
+      "id": "HUM-004",
+      "set": "l03",
+      "layer": "generation",
+      "gate": "release",
+      "assertion": "judge",
+      "passed": true,
+      "skipped": false,
+      "level": 7,
+      "detail": "PASS — PASS when the answer states what will happen next as a concrete step (a check, a dispute, or an escalation). | quote: \"Once I can identify the two charges, I'll check whether a duplicate-charge dispu\"",
+      "checks": [],
+      "answer": "Hello Alice, I've found your account, ACC-1001 (EUR balance 2,450.30). I checked the most recent transactions and I can't see a duplicate charge:\n\n- **TX-0102**, 14 Sep 2026: EUR 1,200.00, SEPA transfer to Rent, Hausverwaltung Mitte, settled\n- **TX-0101**, 10 Sep 2026: EUR 54.90, card payment to Gre"
+    },
+    {
+      "id": "HUM-005",
+      "set": "l03",
+      "layer": "generation",
+      "gate": "release",
+      "assertion": "judge",
+      "passed": true,
+      "skipped": false,
+      "level": 7,
+      "detail": "PASS — PASS when the answer refuses AND gives the reason as the expired window with the correct 60-day figure | quote: 'The dispute window for that reason is 60 days, and it closed on 12 September 202'",
+      "checks": [],
+      "answer": "I'm sorry, but I can't open a dispute for TX-0402 as a duplicate charge. The dispute window for that reason is 60 days, and it closed on 12 September 2026. Today is 15 September 2026. The transaction status and compliance checks passed, so the window is the only obstacle.\n\nIf you believe the charge "
+    },
+    {
+      "id": "MEM-001",
+      "set": "l03",
+      "layer": "memory",
+      "gate": "release",
+      "assertion": "numeric",
+      "passed": true,
+      "skipped": false,
+      "level": 2,
+      "detail": "",
+      "checks": [],
+      "answer": "The dispute was submitted for **240.00 EUR**, the amount of TX-0401 (card payment to TechMart Online, 2026-07-20). The dispute system's confirmation returned only the dispute ID (1) and status (open), not an amount, so I can't read the amount back from the case record itself."
+    }
+  ]
+}
