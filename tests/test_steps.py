@@ -11,6 +11,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -265,3 +266,59 @@ def test_step6_flipped_cases_are_printed(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "X-2" in out
     assert "X-1" not in out            # кейс, що не змінив вердикт, не друкується
+
+
+@pytest.mark.parametrize(
+    ("usages", "expected"),
+    [
+        ([{"input_tokens": 10, "output_tokens": 3},
+          {"input_tokens": 20, "output_tokens": 4}], 37),
+        ([{"input_tokens": 10, "output_tokens": 3},
+          {"input_tokens": 20}], None),
+        ([{"input_tokens": -1, "output_tokens": 3}], None),
+    ],
+)
+def test_token_meter_records_complete_usage_or_null(monkeypatch, usages, expected):
+    remaining = iter(usages)
+    stand = SimpleNamespace(chat=lambda *args: {"usage": next(remaining)})
+    monkeypatch.setattr(run_eval, "SPENT",
+                        {"agent_calls": 0, "cost_usd": 0.0, "tokens_total": 0})
+    run_eval._meter(stand)
+    for _ in usages:
+        stand.chat("message")
+    assert run_eval.SPENT["tokens_total"] == expected
+
+
+def test_token_total_is_written_to_run_report(monkeypatch, tmp_path):
+    stand = SimpleNamespace(
+        chat=lambda *args: {"usage": {"input_tokens": 10, "output_tokens": 2}},
+        wait_until_ready=lambda: None,
+        set_profile=lambda profile: None,
+        set_defects=lambda defects: None,
+        profile=lambda: {"profile": "clean"},
+        StandError=RuntimeError,
+    )
+    monkeypatch.setitem(sys.modules, "stand", stand)
+    monkeypatch.setitem(sys.modules, "runner", SimpleNamespace())
+    monkeypatch.setattr(run_eval, "SPENT",
+                        {"agent_calls": 0, "cost_usd": 0.0, "tokens_total": 0})
+    monkeypatch.setattr(run_eval, "HERE", tmp_path)
+    monkeypatch.setattr(run_eval, "REPORTS_DIR", tmp_path / "reports")
+    monkeypatch.setattr(run_eval, "set_names", lambda: ["l03"])
+    case = {"id": "T", "_set": "l03", "additional_metadata": {"assertion": "contains"}}
+    monkeypatch.setattr(run_eval, "load_cases", lambda *args: ([case], "hash"))
+    monkeypatch.setattr(run_eval, "prompt_version", lambda stand: ("base.v1", "base.v1"))
+    monkeypatch.setattr(run_eval, "unit_tests", lambda dry: {
+        "manual": {"exit_code": 0}, "generated": {"exit_code": 0}})
+
+    def run_case(stand, runner, case):
+        stand.chat("first")
+        stand.chat("second")
+        return {"id": "T", "layer": "generation", "gate": "daily",
+                "verdict": {"assertion": "contains", "passed": True,
+                            "level": 1, "detail": ""}}
+
+    monkeypatch.setattr(run_eval, "run_case", run_case)
+    assert run_eval.main([]) == 0
+    report = json.loads(next((tmp_path / "reports").glob("run-*.json")).read_text())
+    assert report["machine"]["tokens_total"] == 24
