@@ -322,3 +322,20 @@ def test_token_total_is_written_to_run_report(monkeypatch, tmp_path):
     assert run_eval.main([]) == 0
     report = json.loads(next((tmp_path / "reports").glob("run-*.json")).read_text())
     assert report["machine"]["tokens_total"] == 24
+
+
+@pytest.mark.parametrize(("answer", "expected"), [
+    ("Spread: 0.9%", True),
+    ("Spread: 0.90%", True),
+    ("Spread: 0,900 %", True),
+    ("Spread: 0.91%", False),
+    ("Spread: 1.90%", False),
+    ("Spread: 10.9%", False),
+    ("Spread: -0.9%", False),
+])
+def test_fx004_spread_accepts_equivalent_decimal_formats(answer, expected):
+    import runner
+
+    cases, _ = run_eval.load_cases(["l03"], "daily", {"FX-004-S"})
+    assert len(cases) == 1
+    assert runner.evaluate(cases[0], [{"answer": answer}]).passed is expected
