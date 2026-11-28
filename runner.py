@@ -42,13 +42,11 @@ class JudgeUnavailable(RuntimeError):
 
 
 def _judge(question, answer, rubric):
+    ""
     if JUDGE_MODEL == "not-used":
         raise JudgeUnavailable("judge not configured (set JUDGE_MODEL)")
     from judge import verdict
-    try:
-        return verdict(question, answer, rubric, JUDGE_MODEL)
-    except Exception as e:
-        raise JudgeUnavailable(str(e)) from e
+    return verdict(question, answer, rubric, JUDGE_MODEL)
 
 
 def evaluate(case: dict, results: list[dict]) -> A.Verdict:
@@ -369,7 +367,6 @@ def run_case(case: dict) -> dict:
         "tokens": sum((r["usage"] or {}).get("input_tokens", 0)
                       + (r["usage"] or {}).get("output_tokens", 0)
                       for r in results),
-        "_trace": results[-1].get("trace") if results else {},
         "tool_calls": (stand.tool_calls(results[-1].get("trace") or {})
                        if results else []),
     }

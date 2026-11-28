@@ -16,13 +16,13 @@ on:
     branches:
       - release
 
-concurrency:
-  group: eval-gate-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 env:
   CLOCK_OVERRIDE: "2026-09-15T10:00:00Z"
   SET: l03
+  L11_DIR: ./tests_l11
 
 jobs:
   daily:
@@ -35,26 +35,24 @@ jobs:
       DEFECTS: ""
     steps:
       - uses: actions/checkout@v4
-
       - name: Bootstrap PayPilot stand
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: bash scripts/ci_bootstrap_stand.sh
-
       - name: Smoke check (--dry-run)
         run: docker compose run --rm eval --dry-run
-
       - name: Run eval gate (daily)
         run: docker compose run --rm -e SET -e GATE -e PROFILE -e DEFECTS eval
-
       - name: Upload eval report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eval-report
-          path: reports/
+          path: |
+            reports/run-*.json
+            reports/traces/
           if-no-files-found: warn
           retention-days: 30
 
@@ -70,23 +68,22 @@ jobs:
       OLLAMA_URL: http://host.docker.internal:11434
     steps:
       - uses: actions/checkout@v4
-
       - name: Bootstrap PayPilot stand
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: bash scripts/ci_bootstrap_stand.sh
-
       - name: Run eval gate (release)
         run: docker compose run --rm -e SET -e GATE -e PROFILE -e JUDGE_BACKEND -e JUDGE_MODEL -e OLLAMA_URL eval
-
       - name: Upload release report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eval-report-release
-          path: reports/
+          path: |
+            reports/run-*.json
+            reports/traces/
           if-no-files-found: warn
           retention-days: 90
 
@@ -95,5 +92,5 @@ jobs:
     if: success()
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy PayPilot release
-        run: echo "Deploying verified release after eval-gate / release passed."
+      - name: Deploy placeholder
+        run: echo "Deploy placeholder - release gate passed."

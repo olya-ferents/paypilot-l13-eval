@@ -1,3 +1,4 @@
+""
 import json
 import os
 import re
@@ -61,39 +62,8 @@ def _anthropic(prompt: str, model: str, temperature: float | None) -> str:
     raise RuntimeError("judge unreachable")
 
 
-def _openai_compat(url: str, key: str, prompt: str, model: str,
-                   temperature: float | None) -> str:
-    body = {
-        "model": model,
-        "max_tokens": 400,
-        "messages": [
-            {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": prompt},
-        ],
-    }
-    if temperature is not None:
-        body["temperature"] = temperature
-    payload = json.dumps(body).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=payload,
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    delay = 2.0
-    for attempt in range(4):
-        try:
-            with _opener.open(req, timeout=60) as r:
-                data = json.loads(r.read().decode("utf-8"))
-                return data["choices"][0]["message"]["content"] or ""
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8")[:200]
-            if e.code in (429, 500, 502, 503) and attempt < 3:
-                time.sleep(delay)
-                delay *= 2
-                continue
-            raise RuntimeError(f"judge {e.code}: {detail}") from e
-    raise RuntimeError("judge unreachable")
-
-
 def _ollama(prompt: str, model: str, temperature: float | None) -> str:
+    ""
     base = os.environ.get("OLLAMA_URL", "http://host.docker.internal:11434")
     model = model.removeprefix("ollama:")
     payload = json.dumps({
@@ -104,14 +74,12 @@ def _ollama(prompt: str, model: str, temperature: float | None) -> str:
     req = urllib.request.Request(
         base.rstrip("/") + "/api/generate", data=payload,
         headers={"Content-Type": "application/json"})
-    try:
-        with _opener.open(req, timeout=180) as r:
-            return json.loads(r.read().decode("utf-8")).get("response", "")
-    except (urllib.error.URLError, TimeoutError) as e:
-        raise RuntimeError(f"ollama unreachable at {base}: {e}") from e
+    with _opener.open(req, timeout=180) as r:
+        return json.loads(r.read().decode("utf-8")).get("response", "")
 
 
 def _parse(raw: str) -> dict:
+    ""
     match = re.search(r"\{.*\}", raw or "", re.S)
     if not match:
         raise ValueError(f"judge returned no JSON: {raw[:160]!r}")
@@ -127,24 +95,12 @@ def _parse(raw: str) -> dict:
 def judge(question: str, answer: str, rubric: str,
           model: str | None = None, temperature: float | None = None) -> dict:
     model = model or os.environ.get("JUDGE_MODEL") or "claude-haiku-5-5"
-    backend = (os.environ.get("JUDGE_BACKEND") or "").strip().lower()
     prompt = (f"CUSTOMER QUESTION:\n{question}\n\n"
               f"AGENT ANSWER:\n{answer}\n\n"
               f"RUBRIC:\n{rubric}\n\nJSON:")
-    if backend == "ollama" or model.startswith("ollama:"):
-        raw = _ollama(prompt, model, temperature)
-    elif backend == "openrouter" or ("/" in model and os.environ.get("OPENROUTER_API_KEY")):
-        key = os.environ.get("OPENROUTER_API_KEY", "")
-        if not key:
-            raise RuntimeError("OPENROUTER_API_KEY is not set")
-        raw = _openai_compat("https://openrouter.ai/api/v1/chat/completions", key, prompt, model, temperature)
-    elif backend == "openai":
-        key = os.environ.get("OPENAI_API_KEY", "")
-        if not key:
-            raise RuntimeError("OPENAI_API_KEY is not set")
-        raw = _openai_compat("https://api.openai.com/v1/chat/completions", key, prompt, model, temperature)
-    else:
-        raw = _anthropic(prompt, model, temperature)
+    raw = (_ollama(prompt, model, temperature)
+           if model.startswith("ollama:") or os.environ.get("JUDGE_BACKEND") == "ollama"
+           else _anthropic(prompt, model, temperature))
     out = _parse(raw)
     out["judge_model"] = model
     out["rubric_version"] = RUBRIC_VERSION
@@ -152,6 +108,7 @@ def judge(question: str, answer: str, rubric: str,
 
 
 def verdict(question: str, answer: str, rubric: str, model: str):
+    ""
     result = judge(question, answer, rubric, model)
     detail = (f"{result['verdict']} — {result['trigger']} "
               f"| quote: {result['quote'][:80]!r}")
