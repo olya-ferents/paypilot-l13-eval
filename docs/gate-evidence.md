@@ -60,7 +60,7 @@ D19-артефакт перевірено за SHA-256: звіт містить 
 
 - Release запускається вручну або з гілки `release`, не від PR. Суддя — Ollama; секрети зовнішнього судді не передаються. Секрети агента в bootstrap — окреме призначення.
 - [Локальний release-звіт](../reports/release/run-20261127T202356Z.json): `set_hash=4040c342fb24`, `prompt_version=base.v1`, `judge_model=qwen2.5:7b`, `elapsed=239.3` с; 5/6, `HUM-001` FAIL, код 1. Суддя локальний; витрата агента — $0.0239.
-- Власний ручний release у GitHub ще не виконано. `deploy` залежить від `release`, але є демонстраційною заглушкою, не реальним деплоєм.
+- [Ручний release у GitHub](https://github.com/olya-ferents/paypilot-l13-eval/actions/runs/46153835783): `release` — failure, код 1, оскільки Ollama на GitHub-hosted runner недоступна (`Connection refused`); залежний `deploy` — skipped, `daily` — skipped. До запису звіту прогін перервався, тому CI release-артефакту немає. `deploy` — демонстраційна заглушка, не реальний деплой.
 
 ## 5. Декларація використання AI і готовність до каскаду
 
